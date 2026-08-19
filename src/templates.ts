@@ -97,7 +97,7 @@ ${flash ? `<div class="flash ${flashError ? "error" : ""}">${esc(flash)}</div>` 
       <p class="eyebrow">Unread queue</p>
       <h1 class="display">${bookmarks.length} article${bookmarks.length === 1 ? "" : "s"}</h1>
     </div>
-    <form hx-post="/send" hx-target="#queue-body" hx-swap="outerHTML" hx-indicator="#spinner">
+    <form hx-post="/send" hx-target="#queue-body" hx-swap="outerHTML" hx-indicator="#spinner" hx-include="#queue-body input[name=id]">
       <button type="button" class="btn-ghost-sm" onclick="document.querySelectorAll('input[name=id]').forEach(c=>c.checked=true)">Select all</button>
       <button type="submit" class="btn-primary-sm">Send to Kindle</button>
       <span id="spinner" class="htmx-indicator">Sending…</span>
