@@ -1,0 +1,10 @@
+services:
+  paperdeck:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:3000"
+    environment:
+      - PAPERDECK_PASSWORD=${PAPERDECK_PASSWORD:?set PAPERDECK_PASSWORD in .env}
+    volumes:
+      - ./data:/app/data
