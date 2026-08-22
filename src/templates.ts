@@ -159,7 +159,7 @@ export const sendPage = () => layout(
         hx-encoding="multipart/form-data" hx-indicator="#file-spinner">
     <div class="dropzone" id="dropzone">
       <input type="file" id="file-input" name="files" multiple hidden
-             accept=".${KINDLE_TYPES.join(", ")}">
+             accept=".${KINDLE_TYPES.join(",")}">
       <p class="muted">Drop files here or <a href="#" id="browse-link">browse</a></p>
       <p class="muted" style="font-size:11px;">EPUB, PDF, MOBI, DOC/DOCX, TXT, RTF, HTML, images &mdash; max 25 MB total</p>
     </div>
@@ -184,9 +184,9 @@ export const sendPage = () => layout(
   })
   function render() {
     list.innerHTML = Array.from(input.files).map(function(f, i) {
-      return "<div class=\"file-row\"><span class=\"file-name\"></span><span class=\"muted\">" +
-        (f.size / 1024 / 1024).toFixed(1) + " MB</span>" +
-        "<button type=\"button\" class=\"file-remove\" data-i=\"" + i + "\">✕</button></div>"
+      return '<div class="file-row"><span class="file-name"></span><span class="muted">' +
+        (f.size / 1024 / 1024).toFixed(1) + ' MB</span>' +
+        '<button type="button" class="file-remove" data-i="' + i + '">✕</button></div>'
     }).join("")
     Array.from(list.querySelectorAll(".file-name")).forEach(function(el, i) {
       el.textContent = input.files[i].name
