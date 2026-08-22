@@ -32,6 +32,7 @@ function layout(title: string, active: string, body: string): string {
   </a>
   <div class="nav-links">
     ${nav("/", "Queue", "queue")}
+    ${nav("/send", "Send files", "send")}
     ${nav("/history", "History", "history")}
     ${nav("/settings", "Settings", "settings")}
     <form method="post" action="/logout" class="inline"><button class="link" type="submit">Log out</button></form>
@@ -146,12 +147,84 @@ export function historyPage(history: HistoryEntry[]): string {
   )
 }
 
+const KINDLE_TYPES = ["epub", "pdf", "mobi", "azw", "azw3", "doc", "docx", "txt", "rtf", "html", "htm", "png", "jpg", "jpeg", "gif", "bmp"]
+
+export const sendPage = () => layout(
+  "Send files",
+  "send",
+  `<div class="card" style="max-width:560px;margin:0 auto;">
+  <p class="eyebrow">Manual send</p>
+  <h1 class="display" style="margin-bottom:24px;">Send files to Kindle</h1>
+  <form hx-post="/send-files" hx-target="#send-result" hx-swap="innerHTML"
+        hx-encoding="multipart/form-data" hx-indicator="#file-spinner">
+    <div class="dropzone" id="dropzone">
+      <input type="file" id="file-input" name="files" multiple hidden
+             accept=".${KINDLE_TYPES.join(", ")}">
+      <p class="muted">Drop files here or <a href="#" id="browse-link">browse</a></p>
+      <p class="muted" style="font-size:11px;">EPUB, PDF, MOBI, DOC/DOCX, TXT, RTF, HTML, images &mdash; max 25 MB total</p>
+    </div>
+    <div id="file-list" class="file-list"></div>
+    <div class="actions">
+      <button type="submit" class="btn-primary-sm">Send to Kindle</button>
+      <span id="file-spinner" class="htmx-indicator">Sending…</span>
+    </div>
+  </form>
+  <div id="send-result"></div>
+</div>
+<script>
+(function() {
+  var input = document.getElementById("file-input")
+  var zone = document.getElementById("dropzone")
+  var list = document.getElementById("file-list")
+  document.getElementById("browse-link").addEventListener("click", function(e) {
+    e.preventDefault(); input.click()
+  })
+  zone.addEventListener("click", function(e) {
+    if (e.target.tagName !== "A") input.click()
+  })
+  function render() {
+    list.innerHTML = Array.from(input.files).map(function(f, i) {
+      return "<div class=\"file-row\"><span class=\"file-name\"></span><span class=\"muted\">" +
+        (f.size / 1024 / 1024).toFixed(1) + " MB</span>" +
+        "<button type=\"button\" class=\"file-remove\" data-i=\"" + i + "\">✕</button></div>"
+    }).join("")
+    Array.from(list.querySelectorAll(".file-name")).forEach(function(el, i) {
+      el.textContent = input.files[i].name
+    })
+    Array.from(list.querySelectorAll(".file-remove")).forEach(function(btn) {
+      btn.addEventListener("click", function() {
+        var dt = new DataTransfer()
+        Array.from(input.files).forEach(function(f, j) {
+          if (String(j) !== btn.dataset.i) dt.items.add(f)
+        })
+        input.files = dt.files
+        render()
+      })
+    })
+  }
+  input.addEventListener("change", render)
+  ;["dragover", "dragenter"].forEach(function(ev) {
+    zone.addEventListener(ev, function(e) { e.preventDefault(); zone.classList.add("drag") })
+  })
+  ;["dragleave", "drop"].forEach(function(ev) {
+    zone.addEventListener(ev, function(e) { e.preventDefault(); zone.classList.remove("drag") })
+  })
+  zone.addEventListener("drop", function(e) {
+    var dt = new DataTransfer()
+    for (var f of input.files) dt.items.add(f)
+    for (var f of e.dataTransfer.files) dt.items.add(f)
+    input.files = dt.files
+    render()
+  })
+})()
+</script>`,
+)
+
 export function settingsPage(s: any, saved = false, testResult = ""): string {
   return layout(
     "Settings",
     "settings",
     `<div class="card" style="max-width:560px;margin:0 auto;">
-  ${saved ? `<div class="flash">Settings saved.</div>` : ""}
   ${testResult ? `<div class="flash">${esc(testResult)}</div>` : ""}
   <p class="eyebrow">Configuration</p>
   <h1 class="display" style="margin-bottom:24px;">Settings</h1>

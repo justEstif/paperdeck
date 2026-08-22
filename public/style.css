@@ -338,3 +338,37 @@ a:hover { color: var(--link-deep); }
   .nav { padding: 12px 16px; }
   .container { padding: 24px 16px 64px; }
 }
+
+/* ---------- Dropzone / file list ---------- */
+.dropzone {
+  border: 1px dashed var(--hairline);
+  border-radius: var(--rounded-md);
+  padding: 32px 24px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--canvas-elevated);
+  transition: border-color 150ms;
+}
+.dropzone:hover, .dropzone.drag { border-color: var(--link); }
+.file-list { margin-top: 8px; }
+.file-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--hairline);
+  border-radius: var(--rounded-sm);
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.file-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-remove {
+  color: var(--mute);
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px 6px;
+}
+.file-remove:hover { color: var(--error); }

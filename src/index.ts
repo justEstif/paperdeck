@@ -2,7 +2,7 @@ import { Store, DEFAULT_SETTINGS } from "./store"
 import { Readeck, type ReadeckBookmark } from "./readeck"
 import { sendSelected } from "./sender"
 import { startAutomation } from "./automation"
-import { loginPage, queuePage, queueBody, historyPage, settingsPage } from "./templates"
+import { loginPage, queuePage, queueBody, historyPage, settingsPage, sendPage } from "./templates"
 import { createHash, randomBytes } from "node:crypto"
 import { readFileSync } from "node:fs"
 
@@ -130,6 +130,57 @@ const server = Bun.serve({
         ? `Sent ${result.sent} article${result.sent > 1 ? "s" : ""} to Kindle.`
         : `Send failed: ${result.errors.join("; ")}`
       return new Response(queueBody(bookmarks, flash, flashError), { headers: { "Content-Type": "text/html" } })
+    }
+
+    // send files (manual)
+    if (path === "/send" && req.method === "GET") {
+      return new Response(sendPage(), { headers: { "Content-Type": "text/html" } })
+    }
+    if (path === "/send-files" && req.method === "POST") {
+      const form = await req.formData()
+      const files = form.getAll("files").filter((f): f is File => f instanceof File && f.size > 0)
+      const MAX_TOTAL = 25 * 1024 * 1024
+      if (files.length === 0) {
+        return new Response(`<div class="flash error">No files selected.</div>`, {
+          headers: { "Content-Type": "text/html" },
+        })
+      }
+      if (files.length > 25) {
+        return new Response(`<div class="flash error">Too many files (Amazon limit: 25 per email).</div>`, {
+          headers: { "Content-Type": "text/html" },
+        })
+      }
+      const total = files.reduce((n, f) => n + f.size, 0)
+      if (total > MAX_TOTAL) {
+        return new Response(`<div class="flash error">Total exceeds 25 MB (Amazon limit).</div>`, {
+          headers: { "Content-Type": "text/html" },
+        })
+      }
+      const s = store.settings
+      const attachments = await Promise.all(
+        files.map(async (f) => ({ filename: f.name, content: Buffer.from(await f.arrayBuffer()) })),
+      )
+      try {
+        const { sendKindleEmail } = await import("./mailer")
+        await sendKindleEmail(
+          { host: s.smtpHost, port: s.smtpPort, user: s.smtpUser, pass: s.smtpPass, from: s.smtpUser },
+          s.kindleAddress,
+          `paperdeck: ${attachments.length} file${attachments.length > 1 ? "s" : ""}`,
+          attachments,
+        )
+        for (const f of attachments) {
+          store.addHistory({ id: `manual-${Date.now()}-${f.filename}`, title: f.filename, sentAt: new Date().toISOString(), ok: true })
+        }
+        return new Response(
+          `<div class="flash">Sent ${attachments.length} file${attachments.length > 1 ? "s" : ""} to Kindle.</div>`,
+          { headers: { "Content-Type": "text/html" } },
+        )
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e)
+        return new Response(`<div class="flash error">Send failed: ${msg}</div>`, {
+          headers: { "Content-Type": "text/html" },
+        })
+      }
     }
 
     // history
